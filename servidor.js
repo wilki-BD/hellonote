@@ -9,7 +9,7 @@ d.config();
 let { Pool } = require('pg');
 let pool = new Pool({
 
-	connectionString: "postgresql://bairon:LBH2COIuSfGdhzqgLNlpe6O9uXN5DCTn@dpg-d6c90t0gjchc73ea4ag0-a.oregon-postgres.render.com/basedebairon" ,
+	connectionString: "postgresql://base23_opl9_user:3klFrH1scLluQLGHuehZdm8B9YDhZFwN@dpg-d705dgh4tr6s73e01lu0-a.oregon-postgres.render.com/base23_opl9" ,
 	max: 30,
 	min: 2,
 	connectionTimeoutMillis: 30000,
