@@ -1,142 +1,134 @@
 let express = require('express');
-let http = require('http');
+let app = express();
 let path = require('path');
-let { Server } = require('socket.io');
+let morgan = require('morgan');
+
+let d = require('dotenv');
+d.config();
+
+let { Pool } = require('pg');
+let pool = new Pool({
+
+	connectionString: process.env.PG ,
+	max: 30,
+	min: 2,
+	connectionTimeoutMillis: 30000,
+	ssl: {rejectUnauthorized: false}
+
+});
+
+app.use(express.json());
+app.use(express.static(path.join('./public')));
+app.use(morgan('dev'));
+
 let cors = require('cors');
 
-let app = express();
-let server = http.createServer(app);
-let io = new Server(server);
-let puerto = 3000;
-
-let usuarios = {};
-let usuariosArray = [];
-
-
 app.use(cors({
-    
-    origin : '*' ,
-    methods : ['POST','GET','OPTIONS'],
-    allowedHeaders : ['Content-Type','Authorization']
-    
+    origin: '*',
+    methods: ['GET', 'POST', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
-app.use(express.static(path.join('./files')));
+async function guardar(datos,res) {
+
+
+                let cliente;
+                try {
+                                                                                cliente = await pool.connect();
+                        let r = await cliente.query('INSERT INTO notas (us,no,fe) VALUES ($1,$2,$3);',[datos.us,datos.no,datos.fe]);
+                        
+                        res.status(200).json({
+
+				respuesta: 'nota guardada con exito.'
+
+			});
+                        await cliente.release();
+
+                } catch (err) {
+
+                        if (cliente) {                                                  cliente.release();
+                        }
+                        console.log(err);
+			
+                }
+}
+
+
+async function actualizar(datos,res) {
+
+
+                let cliente;
+                try {
+                                                                                cliente = await pool.connect();
+                        let r = await cliente.query('UPDATE notas SET us = $1, no = $2, fe = $3 WHERE no = $4 ;',[datos.us,datos.no,datos.fe,datos.noan]);
+                        
+                        res.status(200).json({
+
+				respuesta: `nota actualizada con exito.`
+
+			});
+			//console.log(r.rows);
+                        await cliente.release();
+
+                } catch (err) {
+
+                        if (cliente) {                                                  cliente.release();
+                        }
+                        console.log(err);
+			
+                }
+}
+
+
+async function mostrarLista(res) {
+
+
+                let cliente;
+                try {
+                                                                                cliente = await pool.connect();
+                        let r = await cliente.query('SELECT * FROM notas;');
+                        
+                        res.status(200).json({
+                        
+                        notas: r.rows
+                        
+});
+                        await cliente.release();
+
+                } catch (err) {
+
+                        if (cliente) {                                                  cliente.release();
+                        }
+                        console.log(err);
+			
+                }
+}
+
+
+app.post('/guardar', (req,res) => {
+
+	guardar(req.body,res);
+	
+});
+
+app.post('/actualizar', (req,res) => {
+
+	actualizar(req.body,res);
+	
+});
 
 
 
-io.on('connection', (socket) => {
-    
-    
-    console.log(`Nuevo usuario conectado de id: ${socket.id}.`);
-    
-    
-    socket.on('mensaje', (datos) => {
-        
-        socket.to(usuarios[datos.para]).emit('mensaje',datos);
-        socket.emit('mensaje',datos);
-        
-        
-        
-    });
-    
-    socket.on('usuario', (dato) => {
-       
-        usuarios[dato.nombre] = socket.id ;
-        console.log('Nombre agregado: ',usuarios);
-        
-        let unico = true ;
-        for (let i = 0; i < usuariosArray.length; i++) {
-            
-        
-           if (usuariosArray[i] === dato.nombre) {
-           
-              unico = false ;
-              usuariosArray.splice(i,1);
-             
-           
-           } 
-           
-           
-        }
-        
-        
-              socket.emit('unico', {
-                  
-                  valor : unico
-                  
-              }); 
-              
-              console.log(unico);
-        
-        usuariosArray.push(dato.nombre);
-         
-        
-    });
-    
-    socket.on('consultarus', (datos) => {
-        
-        
-        
-        socket.emit('consultarus', {
-            
-            nombres: usuariosArray
-            
-        });
-        
-        console.log(`consulta de : ${datos.de}, usuarios diponibles: ${usuariosArray}`)
-        
-    });
-    
+app.get('/lista', (req,res) => {
    
-    
-    socket.on('disconnect', () => {
-        
-        console.log(`Usuario de id: ${socket.id} desconectado.`);
-        
-        for (let clave in usuarios ) {
-           
-           if(usuarios[clave] === socket.id)  {
-               
-              
-              for (let i = 0; i < usuariosArray.length ; i++) {
-                 
-                 if (usuariosArray[i] === clave) {
-                     
-                 
-                 usuariosArray.splice(i,1);
-                  
-                 } 
-                
-              } delete usuarios[clave];
-           
-           }
-          
-            
-        }
-        console.log(usuarios,usuariosArray);
-        
-        
-       
-    });
-    
+    mostrarLista(res);
     
 });
 
 
-
-app.use(express.text());
-app.get('/iniciar', (req,res) => {
-
-    res.send('listo');
-    
-});
+app.listen(3000, '0.0.0.0', () => {
 
 
+	console.log("servidor en puerto 3000");
 
-
-server.listen(puerto, '0.0.0.0', () => {
-    
-    console.log('Servidor corriendo en el puerto 3000...')
-    
 });
