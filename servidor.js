@@ -35,7 +35,7 @@ async function guardar(datos,res) {
                 let cliente;
                 try {
                                                                                 cliente = await pool.connect();
-                        let r = await cliente.query('INSERT INTO notas (us,no,fe) VALUES ($1,$2,$3);',[datos.us,datos.no,datos.fe]);
+                        let r = await cliente.query('INSERT INTO notas (ti,no,fe) VALUES ($1,$2,$3);',[datos.ti,datos.no,datos.fe]);
                         
                         res.status(200).json({
 
@@ -60,7 +60,7 @@ async function actualizar(datos,res) {
                 let cliente;
                 try {
                                                                                 cliente = await pool.connect();
-                        let r = await cliente.query('UPDATE notas SET us = $1, no = $2, fe = $3 WHERE no = $4 ;',[datos.us,datos.no,datos.fe,datos.noan]);
+                        let r = await cliente.query('UPDATE notas SET ti = $1, no = $2, fe = $3 WHERE no = $4 ;',[datos.ti,datos.no,datos.fe,datos.noan]);
                         
                         res.status(200).json({
 
